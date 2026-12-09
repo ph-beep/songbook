@@ -1,0 +1,12 @@
+{
+  "name": "songbook",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Σκηνικό βιβλίο συγχορδιών για κινητό (στατική σελίδα, τα τραγούδια μένουν στη συσκευή)",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "report": "node tools/report.mjs",
+    "serve": "node tools/serve.mjs"
+  }
+}

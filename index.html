@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="el">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="color-scheme" content="dark">
+  <title>Songbook</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <!-- Αναζήτηση (αρχική) -->
+  <section id="view-search" class="view">
+    <header class="bar">
+      <input id="q" type="search" placeholder="Αναζήτηση τραγουδιού…" autocomplete="off" autocorrect="off"
+             autocapitalize="off" spellcheck="false" enterkeyhint="go" aria-label="Αναζήτηση τραγουδιού">
+      <a href="#/import" id="to-import" class="btn icon" aria-label="Εισαγωγή και ρυθμίσεις">⚙</a>
+    </header>
+    <p id="search-msg" class="msg" hidden></p>
+    <ul id="results" class="results"></ul>
+  </section>
+
+  <!-- Τραγούδι -->
+  <section id="view-song" class="view" hidden>
+    <div class="head">
+      <header class="bar">
+        <button type="button" class="btn icon back" aria-label="Πίσω στην αναζήτηση">←</button>
+        <h1 id="song-title"></h1>
+      </header>
+      <div id="keybar" class="keybar">
+        <button type="button" id="t-down" class="btn" aria-label="Ένα ημιτόνιο κάτω">−</button>
+        <div class="keyinfo">
+          <div id="key-current" class="key-current"></div>
+          <div id="key-detail" class="key-detail"></div>
+        </div>
+        <button type="button" id="t-up" class="btn" aria-label="Ένα ημιτόνιο πάνω">+</button>
+      </div>
+    </div>
+    <article id="song-body" class="song"></article>
+  </section>
+
+  <!-- Εισαγωγή και ρυθμίσεις -->
+  <section id="view-import" class="view" hidden>
+    <header class="bar">
+      <button type="button" class="btn icon back" aria-label="Πίσω στην αναζήτηση">←</button>
+      <h1>Εισαγωγή &amp; ρυθμίσεις</h1>
+    </header>
+    <div class="panel">
+      <p id="lib-count" class="muted"></p>
+      <p id="status" class="status" role="status" hidden></p>
+
+      <div id="preview" class="preview" hidden>
+        <h2 id="preview-title"></h2>
+        <ul id="preview-list"></ul>
+        <div class="row">
+          <button type="button" id="preview-save" class="btn primary grow">Αποθήκευση</button>
+          <button type="button" id="preview-cancel" class="btn">Άκυρο</button>
+        </div>
+      </div>
+
+      <h2>Από αρχείο</h2>
+      <label class="btn wide">
+        <input id="file" type="file" hidden>
+        Ανέβασμα αρχείου
+      </label>
+      <p class="hint">Το .md του Google Doc (Αρχείο → Λήψη → Markdown), ένα .cho ή ένα αντίγραφο ασφαλείας .json.</p>
+
+      <h2>Επικόλληση</h2>
+      <p class="hint">Ολόκληρο το Google Doc (επιλογή όλων → αντιγραφή): εισάγεται αμέσως.
+        Ένα τραγούδι από site: επικόλλησε και πάτα «Προεπισκόπηση».</p>
+      <input id="paste-title" class="field" type="text" placeholder="Τίτλος (προαιρετικά, για ένα τραγούδι)" autocomplete="off">
+      <textarea id="paste" class="field" rows="6" placeholder="Επικόλληση εδώ" spellcheck="false"></textarea>
+      <button type="button" id="paste-go" class="btn wide">Προεπισκόπηση</button>
+
+      <h2>Συγχορδίες</h2>
+      <div class="row" role="radiogroup" aria-label="Σημειογραφία">
+        <button type="button" class="btn grow notation" data-notation="latin" role="radio">Am</button>
+        <button type="button" class="btn grow notation" data-notation="greek" role="radio">Λα-</button>
+      </div>
+
+      <h2>Αντίγραφο ασφαλείας</h2>
+      <button type="button" id="export" class="btn wide">Εξαγωγή αντιγράφου (.json)</button>
+      <p class="hint">Κρατά τραγούδια, τόνο live και ρυθμίσεις. Επαναφορά: «Ανέβασμα αρχείου» με το .json.</p>
+    </div>
+  </section>
+</body>
+</html>

@@ -1,0 +1,9 @@
+source/
+node_modules/
+*.backup.json
+# Εξαγωγές τραγουδιών περιέχουν στίχους: δεν ανεβαίνουν ποτέ
+*.cho
+*.chordpro
+# Προσωπικές σημειώσεις (link του doc, setlist): μένουν μόνο τοπικά, όχι στο δημόσιο repo
+CLAUDE.md
+setlist-gaps.md
