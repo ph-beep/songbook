@@ -51,6 +51,7 @@
     </header>
     <div class="panel">
       <p id="lib-count" class="muted"></p>
+      <a href="#/catalog" id="to-catalog" class="btn wide">Κατάλογος: τι λείπει</a>
       <p id="status" class="status" role="status" hidden></p>
 
       <div id="preview" class="preview" hidden>
@@ -60,6 +61,7 @@
           <button type="button" id="preview-save" class="btn primary grow">Αποθήκευση</button>
           <button type="button" id="preview-cancel" class="btn">Άκυρο</button>
         </div>
+        <div id="preview-song" class="song preview-song" hidden></div>
       </div>
 
       <h2>Από αρχείο</h2>
@@ -69,8 +71,9 @@
       </label>
       <p class="hint">Το .md του Google Doc (Αρχείο → Λήψη → Markdown), ένα .cho ή ένα αντίγραφο ασφαλείας .json.</p>
 
-      <h2>Επικόλληση ενός τραγουδιού</h2>
-      <p class="hint">Από site: επικόλλησε και πάτα «Προεπισκόπηση».</p>
+      <h2 id="paste-section">Επικόλληση ενός τραγουδιού</h2>
+      <p class="hint">Από site: επικόλλησε και πάτα «Προεπισκόπηση». Μενού, διαφημίσεις και κείμενα του site
+        φεύγουν· αν μείνει κάτι, σβήσ' το στο πεδίο και ξαναπάτα «Προεπισκόπηση».</p>
       <input id="paste-title" class="field" type="text" placeholder="Τίτλος (προαιρετικά)" autocomplete="off">
       <textarea id="paste" class="field" rows="6" placeholder="Επικόλληση εδώ" spellcheck="false"></textarea>
       <button type="button" id="paste-go" class="btn wide">Προεπισκόπηση</button>
@@ -83,7 +86,38 @@
 
       <h2>Αντίγραφο ασφαλείας</h2>
       <button type="button" id="export" class="btn wide">Εξαγωγή αντιγράφου (.json)</button>
-      <p class="hint">Κρατά τραγούδια, τόνο live και ρυθμίσεις. Επαναφορά: «Ανέβασμα αρχείου» με το .json.</p>
+      <p class="hint">Κρατά τραγούδια, τόνο live, λίστα live και ρυθμίσεις. Επαναφορά: «Ανέβασμα αρχείου» με το .json.</p>
+    </div>
+  </section>
+
+  <!-- Κατάλογος δισκογραφίας -->
+  <section id="view-catalog" class="view" hidden>
+    <header class="bar">
+      <button type="button" id="catalog-back" class="btn icon" aria-label="Πίσω">←</button>
+      <h1 id="catalog-name">Κατάλογος</h1>
+    </header>
+    <div class="panel">
+      <p id="cat-summary" class="muted"></p>
+      <p id="cat-status" class="status" role="status" hidden></p>
+      <div class="row" role="radiogroup" aria-label="Φίλτρο">
+        <button type="button" class="btn grow cat-filter" data-filter="missing" role="radio">Λείπουν</button>
+        <button type="button" class="btn grow cat-filter" data-filter="all" role="radio">Όλα</button>
+      </div>
+      <div id="cat-list"></div>
+      <details id="live-box" class="box">
+        <summary>Λίστα live (<span id="live-count">0</span>)</summary>
+        <p class="hint">Ένας τίτλος ανά γραμμή. Μένει μόνο σε αυτή τη συσκευή και στο αντίγραφο .json.
+          Το ★ σε κάθε τραγούδι βάζει ή βγάζει τίτλο από τη λίστα.</p>
+        <textarea id="live-text" class="field" rows="8" spellcheck="false"></textarea>
+        <div class="row">
+          <label class="btn grow">
+            <input id="live-file" type="file" accept=".txt,.md,text/plain" hidden>
+            Από αρχείο
+          </label>
+          <button type="button" id="live-save" class="btn primary grow">Αποθήκευση λίστας</button>
+        </div>
+      </details>
+      <details id="cat-unmatched" class="box" hidden></details>
     </div>
   </section>
 </body>

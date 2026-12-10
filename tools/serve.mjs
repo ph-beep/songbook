@@ -1,5 +1,5 @@
 // Τοπικός server για δοκιμή από το κινητό στο ίδιο Wi-Fi. Χωρίς εξαρτήσεις.
-// Σερβίρει ΜΟΝΟ τον κώδικα της εφαρμογής (index.html, css/, js/, manifest, icons/).
+// Σερβίρει ΜΟΝΟ τον κώδικα της εφαρμογής (index.html, css/, js/, manifest, icons/, catalogs/).
 // Ο φάκελος source/ και ό,τι άλλο δεν σερβίρεται ποτέ.
 // Χρήση: npm run serve   (προαιρετικά PORT=8081 npm run serve)
 
@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.PORT) || 8080;
-const ALLOWED = [/^\/index\.html$/, /^\/manifest\.json$/, /^\/css\/[\w.-]+\.css$/, /^\/js\/[\w.-]+\.js$/, /^\/icons\/[\w.-]+\.(png|svg)$/];
+const ALLOWED = [/^\/index\.html$/, /^\/manifest\.json$/, /^\/catalogs\/[\w.-]+\.json$/,/^\/css\/[\w.-]+\.css$/, /^\/js\/[\w.-]+\.js$/, /^\/icons\/[\w.-]+\.(png|svg)$/];
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',

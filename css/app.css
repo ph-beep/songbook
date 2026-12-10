@@ -167,3 +167,45 @@ textarea.field { min-height: 30vh; resize: vertical; font-family: ui-monospace, 
 .preview h2 { margin: 0 0 8px; color: var(--fg); }
 .preview ul { margin: 0 0 12px; padding-left: 20px; line-height: 1.5; }
 .preview details { color: var(--muted); font-size: 15px; }
+
+/* ---------- Προεπισκόπηση επικόλλησης ---------- */
+.preview-song { margin-top: 12px; padding: 12px 0 0; border-top: 1px solid #2a2a2a; font-size: 17px; }
+
+/* ---------- Κατάλογος ---------- */
+.panel > .btn.wide { margin-top: 4px; }
+.cat-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.cat-h span { font-size: 13px; font-weight: 400; color: var(--muted); white-space: nowrap; }
+.cat { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.cat-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--tap);
+  padding: 4px 6px 4px 0;
+  border-radius: 12px;
+  background: var(--panel);
+}
+.cat-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 6px 2px;
+  color: var(--fg);
+  text-decoration: none;
+}
+.cat-title { font-size: 18px; line-height: 1.25; }
+.cat-sub { font-size: 13px; color: var(--muted); }
+.cat-ok { flex: none; width: 44px; text-align: center; font-size: 22px; color: var(--ok); }
+.star {
+  flex: none;
+  width: 44px;
+  height: var(--tap);
+  border: 0;
+  background: none;
+  color: #3d3d3d;
+  font-size: 24px;
+}
+.star.on { color: var(--chord); }
+.box { margin-top: 24px; }
+.box summary { padding: 14px 0; font-size: 17px; font-weight: 600; color: var(--muted); }

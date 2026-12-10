@@ -318,11 +318,13 @@ const newStats = () => ({
 /**
  * Εισαγωγή κειμένου. opts.format: 'markdown' | 'plain' | 'chordpro' (αλλιώς αυτόματη αναγνώριση).
  * opts.title: τίτλος για επικόλληση ενός τραγουδιού.
+ * opts.key: τόνος που δόθηκε απ'έξω (π.χ. «Τόνος: Am» του site), αν το κείμενο δεν ορίζει δικό του.
  * Επιστρέφει { format, songs, report }. Τα songs δεν έχουν ακόμη id/transpose (βλ. library.js).
  */
 export function importText(input, opts = {}) {
   const text = String(input ?? '').replace(/\r\n?/g, '\n').normalize('NFC').replace(/ /g, ' ');
   const format = opts.format || detectFormat(text);
+  const givenKey = opts.key && parseChord(opts.key) ? opts.key : null; // π.χ. «Τόνος: Am» από site
   const report = {
     format, sections: 0, preambleLines: 0, boldSplits: [], duplicatesRemoved: [], sameTitleDifferent: [],
   };
@@ -332,14 +334,14 @@ export function importText(input, opts = {}) {
     songs = cp.parseChordPro(text).map((s, i) => {
       chordProStats(s.lines, stats);
       report.sections++;
-      return finishSong({ title: s.title || opts.title || UNTITLED, key: s.key, body: s.lines, origin: { index: i + 1 } });
+      return finishSong({ title: s.title || opts.title || UNTITLED, key: s.key || givenKey, body: s.lines, origin: { index: i + 1 } });
     });
   } else {
     const sections = format === 'markdown' ? parseMarkdown(text, report) : parsePlain(text, opts.title);
     if (format !== 'markdown') report.sections = sections.length;
     songs = sections.map((sec) => {
       const body = buildBody(sec.entries, stats);
-      const key = sec.headingChords.length === 1 ? sec.headingChords[0] : null;
+      const key = sec.headingChords.length === 1 ? sec.headingChords[0] : (sec.headingChords.length ? null : givenKey);
       if (sec.headingChords.length > 1) body.unshift(sec.headingChords.map((c) => `[${tokenToLatin(c)}]`).join(' '));
       const origin = { line: sec.line, ...(sec.splitFrom ? { splitFrom: sec.splitFrom } : {}) };
       return finishSong({ title: sec.title, key, body, origin });
