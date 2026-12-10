@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { autoFontPx, finalFontPx, breakCandidates, sliceRow, splitRows, chooseBreaks } from '../js/fit.js';
+import { FONT, autoFontPx, finalFontPx, breakCandidates, sliceRow, splitRows, chooseBreaks } from '../js/fit.js';
 import { songLines } from '../js/render.js';
 
 // Μέτρηση «σταθερού πλάτους» για τα tests: κάθε χαρακτήρας = 1.
@@ -27,6 +27,9 @@ test('αυτόματο μέγεθος: χωράει η μεγαλύτερη γρ
   assert.equal(autoFontPx(900, 373), 16); // δεν πέφτει κάτω από το ελάχιστο
   assert.equal(autoFontPx(100, 373), 24); // ούτε πάνω από το μέγιστο
   assert.equal(autoFontPx(0, 373), 24); // τραγούδι χωρίς γραμμές
+  // οριζόντια: ανώτατο 20px, για να χωράνε περισσότεροι στίχοι στο μικρό ύψος
+  assert.equal(autoFontPx(100, 840, { max: FONT.maxLandscape }), 20);
+  assert.equal(autoFontPx(900, 840, { max: FONT.maxLandscape }), 18);
   assert.equal(finalFontPx(18, 2), 20);
   assert.equal(finalFontPx(16, -20), 10);
 });

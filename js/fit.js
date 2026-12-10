@@ -5,7 +5,8 @@
 
 import { rowHTML, lineClass } from './render.js';
 
-export const FONT = { base: 20, min: 16, max: 24, floor: 10, ceil: 44 };
+// Οριζόντια το πλάτος περισσεύει και λείπει ύψος: μικρότερο ανώτατο, για να φαίνονται περισσότεροι στίχοι.
+export const FONT = { base: 20, min: 16, max: 24, maxLandscape: 20, floor: 10, ceil: 44 };
 export const INDENT_EM = 1.2; // ίδιο με το --indent του CSS
 const PREFER_CHORD = 0.6; // σπάσιμο πριν από συγχορδία, αν η σειρά γεμίζει τουλάχιστον τόσο
 

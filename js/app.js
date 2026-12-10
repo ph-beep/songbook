@@ -152,7 +152,8 @@ function renderCurrent() {
   const body = $('song-body');
   const items = songLines(s.chordpro, { shift: s.transpose, key: s.key, notation: notation() });
   body.innerHTML = renderLines(items);
-  state.fit = fitSong(body, items, { adj: fontAdjOf(s)[orientation()] });
+  const o = orientation();
+  state.fit = fitSong(body, items, { adj: fontAdjOf(s)[o], max: o === 'landscape' ? FONT.maxLandscape : FONT.max });
   state.fitWidth = body.clientWidth;
   const bar = $('keybar');
   bar.hidden = !(s.hasChords && s.key);
