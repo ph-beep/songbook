@@ -7,7 +7,6 @@ import {
 import { searchSongs } from './search.js';
 import { renderSong, displayChord } from './render.js';
 import { liveKeys } from './chords.js';
-import { htmlToMarkdown, hasDocHeadings } from './clipboard.js';
 import * as db from './db.js';
 
 const $ = (id) => document.getElementById(id);
@@ -243,14 +242,6 @@ async function onFile(e) {
   }
 }
 
-function onPaste(e) {
-  const html = e.clipboardData?.getData('text/html');
-  if (!html || !hasDocHeadings(html)) return; // απλό κείμενο: μπαίνει στο πεδίο
-  e.preventDefault();
-  $('paste').value = '';
-  previewImport(importText(htmlToMarkdown(html), { format: 'markdown' }), 'επικόλληση εγγράφου');
-}
-
 function onPasteGo() {
   const text = $('paste').value;
   if (!text.trim()) {
@@ -295,7 +286,6 @@ function bind() {
   $('t-down').addEventListener('click', () => shiftKey(-1));
   $('t-up').addEventListener('click', () => shiftKey(+1));
   $('file').addEventListener('change', onFile);
-  $('paste').addEventListener('paste', onPaste);
   $('paste-go').addEventListener('click', onPasteGo);
   $('preview-save').addEventListener('click', savePending);
   $('preview-cancel').addEventListener('click', cancelPreview);
