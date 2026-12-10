@@ -1,12 +1,26 @@
 // Βιβλιοθήκη της συσκευής: συγχώνευση εισαγωγής και αντίγραφο ασφαλείας (.json).
 // Η συγχώνευση ταιριάζει με τον κανονικοποιημένο τίτλο, ενημερώνει το περιεχόμενο και ΚΡΑΤΑ
-// id, τόνο live (transpose) και ταχύτητα κύλισης. Δεν σβήνει ποτέ τίποτα.
+// id, τόνο live (transpose), ταχύτητα κύλισης (scrollSeconds: διάρκεια όλου του τραγουδιού)
+// και διόρθωση μεγέθους (A−/A+). Δεν σβήνει ποτέ τίποτα.
 
 import { titleKey } from './text.js';
 
 const CONTENT_FIELDS = ['title', 'key', 'keySource', 'chordpro', 'firstLine', 'hasChords'];
 export const TRANSPOSE_MIN = -11;
 export const TRANSPOSE_MAX = 11;
+// Διόρθωση μεγέθους γραμμάτων (px) πάνω στο αυτόματο, χωριστά για κάθετη και οριζόντια θέση.
+// Ταχύτητα αυτόματης κύλισης: πόσα δευτερόλεπτα κρατά όλο το τραγούδι (ίδια σε κάθε θέση και μέγεθος).
+export const SCROLL_SECONDS_MIN = 20;
+export const SCROLL_SECONDS_MAX = 3600;
+const cleanSeconds = (n) => (Number.isFinite(n) && n > 0
+  ? Math.round(Math.max(SCROLL_SECONDS_MIN, Math.min(SCROLL_SECONDS_MAX, n))) : null);
+export const FONT_ADJ_MIN = -8;
+export const FONT_ADJ_MAX = 12;
+const clampAdj = (n) => Math.max(FONT_ADJ_MIN, Math.min(FONT_ADJ_MAX, Math.trunc(Number(n) || 0)));
+export const fontAdjOf = (song) => ({
+  portrait: clampAdj(song?.fontAdj?.portrait),
+  landscape: clampAdj(song?.fontAdj?.landscape),
+});
 
 const newId = () =>
   globalThis.crypto?.randomUUID?.() ?? `s-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
@@ -28,7 +42,7 @@ export function mergeIntoLibrary(library, imported, now = Date.now()) {
     if (i === undefined) {
       const song = {
         id: newId(), ...pick(imp), titleKey: k,
-        transpose: 0, scrollSpeed: null, createdAt: now, updatedAt: now,
+        transpose: 0, scrollSeconds: null, fontAdj: fontAdjOf(null), createdAt: now, updatedAt: now,
       };
       index.set(k, result.push(song) - 1);
       added.push(song.title);
@@ -87,7 +101,8 @@ function sanitize(s) {
     firstLine: typeof s.firstLine === 'string' ? s.firstLine : '',
     hasChords: Boolean(s.hasChords),
     transpose: clampTranspose(s.transpose),
-    scrollSpeed: typeof s.scrollSpeed === 'number' ? s.scrollSpeed : null,
+    scrollSeconds: cleanSeconds(s.scrollSeconds),
+    fontAdj: fontAdjOf(s),
     createdAt: Number(s.createdAt) || Date.now(),
     updatedAt: Number(s.updatedAt) || Date.now(),
   };
@@ -95,7 +110,7 @@ function sanitize(s) {
 
 /**
  * Επαναφορά: τα τραγούδια του αντιγράφου αντικαθιστούν όσα έχουν τον ίδιο τίτλο
- * (μαζί με τόνο live και κύλιση) και προστίθενται τα υπόλοιπα. Δεν σβήνει τίποτα.
+ * (μαζί με τόνο live, κύλιση και μέγεθος) και προστίθενται τα υπόλοιπα. Δεν σβήνει τίποτα.
  */
 export function restoreBackup(library, backup) {
   const result = library.map((s) => ({ ...s }));

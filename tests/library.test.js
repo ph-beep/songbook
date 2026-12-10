@@ -13,7 +13,8 @@ test('πρώτη εισαγωγή: όλα νέα, με τόνο live 0 και χ
   for (const s of library) {
     assert.ok(s.id);
     assert.equal(s.transpose, 0);
-    assert.equal(s.scrollSpeed, null);
+    assert.equal(s.scrollSeconds, null);
+    assert.deepEqual(s.fontAdj, { portrait: 0, landscape: 0 });
     assert.equal('capo' in s, false);
   }
 });
@@ -21,7 +22,8 @@ test('πρώτη εισαγωγή: όλα νέα, με τόνο live 0 και χ
 test('επανεισαγωγή: ενημερώνει χωρίς διπλά και κρατά τόνο live και κύλιση', () => {
   const first = mergeIntoLibrary([], importText(doc1).songs, 1000).library;
   first[0].transpose = 2;
-  first[0].scrollSpeed = 35;
+  first[0].scrollSeconds = 185;
+  first[0].fontAdj = { portrait: -2, landscape: 3 };
   const { library, added, updated, unchanged, notInImport } = mergeIntoLibrary(first, importText(doc2).songs, 2000);
   assert.equal(library.length, 3);
   assert.deepEqual(added, ['Τρία']);
@@ -32,7 +34,8 @@ test('επανεισαγωγή: ενημερώνει χωρίς διπλά κα�
   assert.equal(one.id, first[0].id);
   assert.equal(one.title, 'ΈΝΑ');
   assert.equal(one.transpose, 2);
-  assert.equal(one.scrollSpeed, 35);
+  assert.equal(one.scrollSeconds, 185);
+  assert.deepEqual(one.fontAdj, { portrait: -2, landscape: 3 });
   assert.equal(one.createdAt, 1000);
   assert.equal(one.updatedAt, 2000);
   assert.equal(one.firstLine, 'δεύτερη εκδοχή');
@@ -48,7 +51,8 @@ test('δεν σβήνει τραγούδια που λείπουν από την
 test('αντίγραφο ασφαλείας: εξαγωγή και επαναφορά με τόνο live', () => {
   const lib = mergeIntoLibrary([], importText(doc2).songs, 1000).library;
   lib[2].transpose = -3;
-  lib[2].scrollSpeed = 20;
+  lib[2].scrollSeconds = 240;
+  lib[2].fontAdj = { portrait: 1, landscape: -1 };
   const text = JSON.stringify(makeBackup(lib, { notation: 'greek' }, Date.UTC(2026, 11, 9)));
   const backup = parseBackup(text);
   assert.ok(backup);
@@ -59,7 +63,8 @@ test('αντίγραφο ασφαλείας: εξαγωγή και επαναφ�
   assert.equal(fresh.library.length, 3);
   assert.deepEqual(fresh.added, ['ΈΝΑ', 'Δύο', 'Τρία']);
   assert.equal(fresh.library[2].transpose, -3);
-  assert.equal(fresh.library[2].scrollSpeed, 20);
+  assert.equal(fresh.library[2].scrollSeconds, 240);
+  assert.deepEqual(fresh.library[2].fontAdj, { portrait: 1, landscape: -1 });
   assert.deepEqual(fresh.settings, { notation: 'greek' });
 
   // σε συσκευή με άλλη έκδοση: αντικαθιστά όσα ταιριάζουν, κρατά τα υπόλοιπα
@@ -78,10 +83,13 @@ test('αντίγραφο: απορρίπτει ξένα αρχεία και άκ
   assert.equal(parseBackup('# **Τίτλος**'), null);
   const r = restoreBackup([], {
     app: 'songbook',
-    songs: [{ title: 'Χ', chordpro: '{title: Χ}', capo: 3, transpose: 40 }, { title: 5 }],
+    songs: [{ title: 'Χ', chordpro: '{title: Χ}', capo: 3, transpose: 40, scrollSeconds: -4, fontAdj: { portrait: 99, landscape: 'x' } }, { title: 5 }],
   });
   assert.equal(r.invalid, 1);
   assert.equal(r.library[0].transpose, 11);
+  assert.equal(r.library[0].scrollSeconds, null);
+  assert.equal(restoreBackup([], { app: 'songbook', songs: [{ title: 'Ψ', chordpro: '', scrollSeconds: 99999 }] }).library[0].scrollSeconds, 3600);
+  assert.deepEqual(r.library[0].fontAdj, { portrait: 12, landscape: 0 });
   assert.equal('capo' in r.library[0], false);
   assert.equal(backupFileName(Date.UTC(2026, 11, 9)), 'songbook-2026-12-09.backup.json');
 });

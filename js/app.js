@@ -5,9 +5,13 @@ import { importPastedSong, cleanedFieldText } from './paste.js';
 import { buildCatalogView, parseLiveList, toggleLive, searchUrl } from './catalog.js';
 import {
   mergeIntoLibrary, makeBackup, parseBackup, restoreBackup, backupFileName, TRANSPOSE_MIN, TRANSPOSE_MAX,
+  FONT_ADJ_MIN, FONT_ADJ_MAX, fontAdjOf, SCROLL_SECONDS_MIN, SCROLL_SECONDS_MAX,
 } from './library.js';
 import { searchSongs } from './search.js';
-import { renderSong, displayChord } from './render.js';
+import { songLines, renderLines, displayChord } from './render.js';
+import { fitSong, FONT } from './fit.js';
+import { createAutoScroll } from './autoscroll.js';
+import { keepScreenOn } from './wakelock.js';
 import { liveKeys } from './chords.js';
 import * as db from './db.js';
 
@@ -29,7 +33,14 @@ const state = {
   addTitle: null, // «Προσθήκη» από τον κατάλογο: τίτλος για την επικόλληση
   catScroll: null,
   catMessage: '',
+  fit: null, // αποτέλεσμα του fitSong για το τρέχον τραγούδι: { fontPx, autoPx, wrapped, avail }
+  fitWidth: 0,
+  menuOpen: false,
 };
+
+const DEFAULT_SONG_SECONDS = 210; // αρχική ταχύτητα: όλο το τραγούδι σε περίπου 3½ λεπτά
+const SPEED_STEP = 1.05; // − / + αλλάζουν την ταχύτητα κατά 5%
+let scroller = null;
 
 const notation = () => state.settings.notation;
 const keyLabel = (k) => (k ? displayChord(k, { notation: notation() }) : '');
@@ -37,6 +48,10 @@ const keyLabel = (k) => (k ? displayChord(k, { notation: notation() }) : '');
 // ---------- Πλοήγηση ----------
 
 function showView(name) {
+  if (name !== 'song' && scroller) {
+    stopPlaying(false);
+    closeMenu();
+  }
   for (const v of ['search', 'song', 'import', 'catalog']) $(`view-${v}`).hidden = v !== name;
 }
 
@@ -112,34 +127,56 @@ function openFirstResult() {
 
 // ---------- Τραγούδι ----------
 
+const orientation = () => (window.innerWidth > window.innerHeight ? 'landscape' : 'portrait');
+
 function showSong(id) {
   const song = state.songs.find((s) => s.id === id);
   if (!song) {
     location.replace('#/');
     return;
   }
+  stopPlaying(false);
+  closeMenu();
   state.current = song;
   $('q').blur();
   $('song-title').textContent = song.title;
+  showView('song'); // πρώτα να φαίνεται: το μέγεθος υπολογίζεται από το πραγματικό πλάτος
   renderCurrent();
-  showView('song');
-  window.scrollTo(0, 0);
+  $('song-body').scrollTop = 0;
+  scroller.sync();
 }
 
+/** Απόδοση + αυτόματο μέγεθος + σπάσιμο γραμμών για την τωρινή θέση (κάθετη/οριζόντια). */
 function renderCurrent() {
   const s = state.current;
-  $('song-body').innerHTML = renderSong(s.chordpro, { shift: s.transpose, key: s.key, notation: notation() });
+  const body = $('song-body');
+  const items = songLines(s.chordpro, { shift: s.transpose, key: s.key, notation: notation() });
+  body.innerHTML = renderLines(items);
+  state.fit = fitSong(body, items, { adj: fontAdjOf(s)[orientation()] });
+  state.fitWidth = body.clientWidth;
   const bar = $('keybar');
   bar.hidden = !(s.hasChords && s.key);
-  if (bar.hidden) return;
-  const lk = liveKeys(s.key, s.transpose);
-  $('key-current').textContent = keyLabel(lk.current);
-  const guess = s.keySource === 'inferred' ? ' (εκτίμηση)' : '';
-  $('key-detail').textContent = s.transpose
-    ? `αρχικός ${keyLabel(lk.original)}${guess} · ${s.transpose > 0 ? '+' : '−'}${Math.abs(s.transpose)}`
-    : `αρχικός τόνος${guess}`;
-  $('t-down').disabled = s.transpose <= TRANSPOSE_MIN;
-  $('t-up').disabled = s.transpose >= TRANSPOSE_MAX;
+  if (!bar.hidden) {
+    const lk = liveKeys(s.key, s.transpose);
+    $('key-current').textContent = keyLabel(lk.current);
+    const guess = s.keySource === 'inferred' ? ' (εκτίμηση)' : '';
+    $('key-detail').textContent = s.transpose
+      ? `αρχικός ${keyLabel(lk.original)}${guess} · ${s.transpose > 0 ? '+' : '−'}${Math.abs(s.transpose)}`
+      : `αρχικός τόνος${guess}`;
+    $('t-down').disabled = s.transpose <= TRANSPOSE_MIN;
+    $('t-up').disabled = s.transpose >= TRANSPOSE_MAX;
+  }
+  updateFoot();
+}
+
+/** Νέα απόδοση που κρατά το σημείο ανάγνωσης (ως ποσοστό του ύψους). */
+function rerender() {
+  const body = $('song-body');
+  const ratio = body.scrollHeight ? body.scrollTop / body.scrollHeight : 0;
+  renderCurrent();
+  body.scrollTop = ratio * body.scrollHeight;
+  scroller.sync();
+  scroller.setSpeed(speedPx());
 }
 
 async function shiftKey(delta) {
@@ -147,8 +184,145 @@ async function shiftKey(delta) {
   const t = Math.max(TRANSPOSE_MIN, Math.min(TRANSPOSE_MAX, s.transpose + delta));
   if (t === s.transpose) return;
   s.transpose = t;
-  renderCurrent();
+  rerender();
   await db.saveSong(s);
+}
+
+// ---------- Αυτόματη κύλιση ----------
+
+/** Πόσο κυλάει το τραγούδι από την αρχή ως το τέλος, με κρυμμένες μπάρες (όπως όταν τρέχει). */
+const scrollDistance = () => Math.max(0, $('song-body').scrollHeight - $('view-song').clientHeight);
+
+/**
+ * Η ταχύτητα αποθηκεύεται ανά τραγούδι ως διάρκεια όλου του τραγουδιού (scrollSeconds),
+ * ώστε να μένει ίδια κάθετα, οριζόντια και με A−/A+. Χωρίς αποθηκευμένη: 3½ λεπτά.
+ */
+const songSeconds = () => state.current?.scrollSeconds || DEFAULT_SONG_SECONDS;
+const speedPx = () => (state.current && state.fit ? scrollDistance() / songSeconds() : 0);
+
+const mmss = (sec) => {
+  const t = Math.round(sec);
+  return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+};
+
+function updateFoot() {
+  const s = state.current;
+  if (!s || !state.fit) return;
+  const adj = fontAdjOf(s)[orientation()];
+  $('f-size').innerHTML = `${state.fit.fontPx}px${adj ? `<br>${adj > 0 ? '+' : '−'}${Math.abs(adj)}` : ''}`;
+  $('f-down').disabled = adj <= FONT_ADJ_MIN || state.fit.fontPx <= FONT.floor;
+  $('f-up').disabled = adj >= FONT_ADJ_MAX || state.fit.fontPx >= FONT.ceil;
+  const d = scrollDistance();
+  const px = speedPx();
+  const can = d > 0 && px > 0;
+  $('s-play').textContent = can ? `▶ ${mmss(songSeconds())}` : '▶ —';
+  for (const id of ['s-play', 's-down', 's-up']) $(id).disabled = !can;
+}
+
+function startPlaying() {
+  const body = $('song-body');
+  if (!scrollDistance() || scroller.running) return;
+  closeMenu();
+  // Το κείμενο μένει στη θέση του ενώ κρύβεται η μπάρα. Αν είναι ήδη στο τέλος: ξανά από την αρχή.
+  let target = Math.max(0, body.scrollTop - $('song-head').offsetHeight);
+  if (target >= scrollDistance() - 1) target = 0;
+  $('view-song').classList.add('playing');
+  body.scrollTop = target;
+  scroller.setSpeed(speedPx());
+  scroller.sync();
+  scroller.start();
+}
+
+/** Σταματά την κύλιση και ξαναδείχνει τις μπάρες (keepPlace: το κείμενο δεν μετακινείται). */
+function stopPlaying(keepPlace = true) {
+  if (!scroller) return;
+  scroller.stop();
+  const view = $('view-song');
+  if (!view.classList.contains('playing')) return;
+  const body = $('song-body');
+  const top = body.scrollTop;
+  view.classList.remove('playing');
+  if (keepPlace) body.scrollTop = top + $('song-head').offsetHeight;
+  scroller.sync();
+  updateFoot();
+}
+
+const togglePlaying = () => (scroller.running ? stopPlaying() : startPlaying());
+
+/** factor > 1: πιο γρήγορα (το τραγούδι τελειώνει νωρίτερα). */
+async function changeSpeed(factor) {
+  const s = state.current;
+  if (!s) return;
+  const next = Math.max(SCROLL_SECONDS_MIN, Math.min(SCROLL_SECONDS_MAX, Math.round(songSeconds() / factor)));
+  if (next === songSeconds()) return;
+  s.scrollSeconds = next;
+  scroller.setSpeed(speedPx());
+  updateFoot();
+  await db.saveSong(s);
+}
+
+/** A− / A+: διόρθωση πάνω στο αυτόματο μέγεθος, χωριστά για κάθετη και οριζόντια θέση. */
+async function changeFont(delta) {
+  const s = state.current;
+  const o = orientation();
+  const adj = fontAdjOf(s);
+  const next = Math.max(FONT_ADJ_MIN, Math.min(FONT_ADJ_MAX, adj[o] + delta));
+  if (next === adj[o]) return;
+  adj[o] = next;
+  s.fontAdj = adj;
+  rerender();
+  await db.saveSong(s);
+}
+
+let resizeTimer = 0;
+function onResize() {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    if ($('view-song').hidden || !state.current) return;
+    if ($('song-body').clientWidth !== state.fitWidth) {
+      rerender(); // γύρισε η οθόνη
+    } else {
+      scroller.setSpeed(speedPx());
+      updateFoot();
+    }
+  }, 150);
+}
+
+// ---------- Μενού τραγουδιού: διαγραφή (όχι στην οθόνη της σκηνής) ----------
+
+function openMenu() {
+  $('menu-main').hidden = false;
+  $('del-confirm').hidden = true;
+  $('song-menu').hidden = false;
+  $('menu-btn').setAttribute('aria-expanded', 'true');
+  state.menuOpen = true;
+}
+
+function closeMenu() {
+  $('song-menu').hidden = true;
+  $('menu-btn').setAttribute('aria-expanded', 'false');
+  state.menuOpen = false;
+}
+
+function askDelete() {
+  $('del-q').innerHTML = `Να διαγραφεί το «<b>${esc(state.current?.title)}</b>» από τη συσκευή;`;
+  $('menu-main').hidden = true;
+  $('del-confirm').hidden = false;
+}
+
+async function deleteCurrent() {
+  const s = state.current;
+  if (!s) return;
+  try {
+    await db.deleteSong(s.id);
+  } catch (err) {
+    $('del-q').textContent = `Η διαγραφή απέτυχε: ${err?.message || err}`;
+    return;
+  }
+  state.songs = state.songs.filter((x) => x.id !== s.id);
+  state.current = null;
+  closeMenu();
+  goBack();
 }
 
 // ---------- Εισαγωγή & ρυθμίσεις ----------
@@ -187,9 +361,14 @@ function showPreview(title, items, canSave, song = null) {
   $('preview-save').hidden = !canSave;
   // Ένα τραγούδι από επικόλληση: φαίνεται όπως θα εμφανίζεται, για έλεγχο της στοίχισης.
   const box = $('preview-song');
-  box.innerHTML = song ? renderSong(song.chordpro, { shift: 0, key: song.key, notation: notation() }) : '';
   box.hidden = !song;
   $('preview').hidden = false;
+  box.innerHTML = '';
+  if (song) {
+    const items = songLines(song.chordpro, { shift: 0, key: song.key, notation: notation() });
+    box.innerHTML = renderLines(items);
+    fitSong(box, items);
+  }
   setStatus('');
   $('preview').scrollIntoView({ block: 'start' });
 }
@@ -412,7 +591,7 @@ function renderCatalog() {
   $('live-count').textContent = String(state.settings.live.length);
   const um = $('cat-unmatched');
   um.hidden = !v.unmatched.length;
-  um.innerHTML = `<summary>Στη βιβλιοθήκη αλλά όχι στον κατάλογο (${v.unmatched.length})</summary>`
+  um.innerHTML = `<summary>Στη βιβλιοθήκη, εκτός δισκογραφίας (${v.unmatched.length})</summary>`
     + `<p class="hint">${names(v.unmatched)}</p>`;
 }
 
@@ -488,6 +667,23 @@ function bind() {
   $('live-file').addEventListener('change', onLiveFile);
   $('t-down').addEventListener('click', () => shiftKey(-1));
   $('t-up').addEventListener('click', () => shiftKey(+1));
+  // Ένα άγγιγμα οπουδήποτε στο κείμενο: ξεκινά ή σταματά την κύλιση (και ξαναδείχνει τις μπάρες).
+  scroller = createAutoScroll($('song-body'), { onEnd: () => stopPlaying() });
+  $('song-body').addEventListener('click', (e) => {
+    if (e.target.closest('a, button, input')) return;
+    if (state.menuOpen) { closeMenu(); return; }
+    togglePlaying();
+  });
+  $('s-play').addEventListener('click', togglePlaying);
+  $('s-down').addEventListener('click', () => changeSpeed(1 / SPEED_STEP));
+  $('s-up').addEventListener('click', () => changeSpeed(SPEED_STEP));
+  $('f-down').addEventListener('click', () => changeFont(-1));
+  $('f-up').addEventListener('click', () => changeFont(+1));
+  $('menu-btn').addEventListener('click', () => (state.menuOpen ? closeMenu() : openMenu()));
+  $('del-ask').addEventListener('click', askDelete);
+  $('del-no').addEventListener('click', closeMenu);
+  $('del-yes').addEventListener('click', deleteCurrent);
+  window.addEventListener('resize', onResize);
   $('file').addEventListener('change', onFile);
   $('paste-go').addEventListener('click', onPasteGo);
   $('preview-save').addEventListener('click', savePending);
@@ -509,6 +705,7 @@ async function init() {
       `<p class="status warn">Η αποθήκευση της συσκευής δεν είναι διαθέσιμη: ${esc(err?.message || err)}</p>`);
   }
   db.requestPersistence();
+  keepScreenOn((st) => { $('wake-warn').hidden = !(st === 'failed' || st === 'unsupported'); });
   route();
 }
 

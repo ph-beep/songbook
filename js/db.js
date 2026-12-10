@@ -38,6 +38,9 @@ export const saveSongs = (songs) => tx('songs', 'readwrite', (s) => { for (const
 
 export const saveSong = (song) => saveSongs([song]);
 
+/** Σβήνει ένα τραγούδι. Καλείται μόνο μετά από επιβεβαίωση του χρήστη. */
+export const deleteSong = (id) => tx('songs', 'readwrite', (s) => { s.delete(id); });
+
 export async function loadSettings() {
   const entries = await tx('settings', 'readonly', (s) => {
     const out = {};

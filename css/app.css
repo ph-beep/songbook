@@ -118,17 +118,58 @@ html, body {
 .tag { color: #c7a4ff; }
 
 /* ---------- Τραγούδι ---------- */
-.head { position: sticky; top: 0; z-index: 2; background: var(--bg); border-bottom: 1px solid var(--line); }
+/* Πλήρης οθόνη: πάνω μπάρα, κείμενο που κυλάει, κάτω μπάρα. Όσο τρέχει η αυτόματη κύλιση
+   (.playing) οι μπάρες κρύβονται και το κείμενο παίρνει όλο το ύψος. */
+.song-view { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--bg); }
+.song-view .head { flex: none; padding-top: env(safe-area-inset-top, 0px); background: var(--bg); border-bottom: 1px solid var(--line); }
+.song-view.playing .head, .song-view.playing .foot { display: none; }
 .keybar { display: flex; align-items: center; gap: 8px; padding: 0 8px 8px; }
 .keybar .btn { width: 76px; font-size: 30px; }
 .keyinfo { flex: 1; text-align: center; line-height: 1.15; }
 .key-current { font-size: 26px; font-weight: 700; color: var(--chord); }
 .key-detail { font-size: 13px; color: var(--muted); }
+.wake-warn { flex: none; font-size: 13px; color: var(--warn); white-space: nowrap; }
+.song-menu { padding: 0 8px 10px; }
+.del-q { margin: 4px 0; font-size: 18px; line-height: 1.35; }
+.btn.danger { background: #4a1212; border-color: #8a2a2a; color: #ffd9d9; font-weight: 700; }
 
-.song { padding: 12px 10px 45vh; font-size: 20px; line-height: 1.25; }
-.ln { margin: 0; }
-.ln > .t { white-space: pre-wrap; }
-.sg { display: inline-block; max-width: 100%; vertical-align: top; }
+/* Οριζόντια: τίτλος και τόνος σε μία σειρά, για να μένει χώρος για τους στίχους. */
+@media (orientation: landscape) {
+  .song-view .head { display: flex; flex-wrap: wrap; align-items: center; }
+  .song-view .head > .bar { flex: 1 1 0; min-width: 0; }
+  .song-view .keybar { flex: none; padding: 8px 8px 8px 0; }
+  .song-view .keyinfo { min-width: 140px; }
+  .song-menu { flex: 1 0 100%; }
+}
+
+.foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+.foot .btn { min-width: 54px; padding: 0 6px; font-size: 21px; }
+.foot .play { flex: 1; font-weight: 700; color: var(--chord); font-variant-numeric: tabular-nums; }
+.f-size { flex: none; width: 30px; text-align: center; font-size: 13px; line-height: 1.15; color: var(--muted); }
+
+/* Ελάχιστα περιθώρια· η γραμμή δεν αναδιπλώνεται μόνη της: το μέγεθος και το σπάσιμο τα ορίζει το js/fit.js. */
+.song { position: relative; font-size: 20px; line-height: 1.2; --indent: 1.2em; }
+#song-body {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: manipulation; /* χωρίς zoom με διπλό άγγιγμα */
+  user-select: none; /* χωρίς επιλογή κειμένου με παρατεταμένο άγγιγμα στη σκηνή */
+  padding: 4px max(6px, env(safe-area-inset-right, 0px)) 25vh max(6px, env(safe-area-inset-left, 0px));
+}
+.ln { margin: 0 0 0.12em; white-space: nowrap; }
+.ln .t { white-space: pre; }
+.sg { display: inline-block; vertical-align: top; }
 .sg .c, .ln.co .c {
   padding-right: 0.35em;
   color: var(--chord);
@@ -136,13 +177,28 @@ html, body {
   font-size: 0.92em;
   white-space: pre;
 }
-.sg .c { display: block; }
-/* Προσωρινά αναδιπλώνεται· στο βήμα 3 το μέγεθος θα προσαρμόζεται ώστε να χωράει η γραμμή. */
-.sg .t { display: block; white-space: pre-wrap; }
-.ln.co { white-space: pre-wrap; }
+.sg .c, .sg .t { display: block; }
+.ln.co, .ln.co .lrow { white-space: pre; }
 .sg .c:empty::before, .sg .t:empty::before { content: "\200b"; }
-.gap { height: 0.8em; }
-.cmt { margin: 0.15em 0; color: var(--accent); font-style: italic; font-size: 0.85em; }
+.gap { height: 0.6em; }
+.cmt { margin: 0.1em 0; color: var(--accent); font-style: italic; font-size: 0.85em; }
+/* Γραμμή που σπάει: η συνέχεια με εσοχή και ↪ στο ύψος του στίχου. */
+.lrow { white-space: nowrap; }
+.lrow.cont { position: relative; padding-left: var(--indent); }
+.lrow.cont::before {
+  content: "↪";
+  position: absolute;
+  left: 0.1em;
+  bottom: 0;
+  font-size: 0.75em;
+  line-height: 1.6;
+  font-weight: 400;
+  color: var(--muted);
+}
+.force, .force .t { white-space: pre-wrap; overflow-wrap: anywhere; }
+.force .sg { max-width: 100%; }
+.measuring .ln { width: max-content; }
+.ln.measure { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; }
 
 /* ---------- Εισαγωγή ---------- */
 .panel { padding: 0 12px var(--safe-bottom); }
@@ -169,7 +225,7 @@ textarea.field { min-height: 30vh; resize: vertical; font-family: ui-monospace, 
 .preview details { color: var(--muted); font-size: 15px; }
 
 /* ---------- Προεπισκόπηση επικόλλησης ---------- */
-.preview-song { margin-top: 12px; padding: 12px 0 0; border-top: 1px solid #2a2a2a; font-size: 17px; }
+.preview-song { margin-top: 12px; padding: 12px 0 0; border-top: 1px solid #2a2a2a; overflow-x: hidden; }
 
 /* ---------- Κατάλογος ---------- */
 .panel > .btn.wide { margin-top: 4px; }

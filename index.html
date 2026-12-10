@@ -25,11 +25,14 @@
   </section>
 
   <!-- Τραγούδι -->
-  <section id="view-song" class="view" hidden>
-    <div class="head">
+  <!-- Όσο τρέχει η αυτόματη κύλιση, η πάνω και η κάτω μπάρα κρύβονται (.playing). -->
+  <section id="view-song" class="view song-view" hidden>
+    <div id="song-head" class="head">
       <header class="bar">
         <button type="button" class="btn icon back" aria-label="Πίσω στην αναζήτηση">←</button>
         <h1 id="song-title"></h1>
+        <span id="wake-warn" class="wake-warn" hidden>⚠ οθόνη</span>
+        <button type="button" id="menu-btn" class="btn icon" aria-label="Μενού τραγουδιού" aria-expanded="false">⋯</button>
       </header>
       <div id="keybar" class="keybar">
         <button type="button" id="t-down" class="btn" aria-label="Ένα ημιτόνιο κάτω">−</button>
@@ -39,8 +42,29 @@
         </div>
         <button type="button" id="t-up" class="btn" aria-label="Ένα ημιτόνιο πάνω">+</button>
       </div>
+      <div id="song-menu" class="song-menu" hidden>
+        <div id="menu-main">
+          <button type="button" id="del-ask" class="btn wide">Διαγραφή τραγουδιού…</button>
+        </div>
+        <div id="del-confirm" hidden>
+          <p id="del-q" class="del-q"></p>
+          <p class="hint">Δεν αναιρείται. Αν ξαναεισαγάγεις το doc ή ένα αντίγραφο που το έχει, θα ξαναμπεί.</p>
+          <div class="row">
+            <button type="button" id="del-yes" class="btn danger grow">Διαγραφή</button>
+            <button type="button" id="del-no" class="btn grow">Άκυρο</button>
+          </div>
+        </div>
+      </div>
     </div>
     <article id="song-body" class="song"></article>
+    <footer id="song-foot" class="foot">
+      <button type="button" id="f-down" class="btn" aria-label="Μικρότερα γράμματα">A−</button>
+      <button type="button" id="f-up" class="btn" aria-label="Μεγαλύτερα γράμματα">A+</button>
+      <span id="f-size" class="f-size"></span>
+      <button type="button" id="s-down" class="btn" aria-label="Πιο αργή κύλιση">−</button>
+      <button type="button" id="s-play" class="btn play" aria-label="Αυτόματη κύλιση"></button>
+      <button type="button" id="s-up" class="btn" aria-label="Πιο γρήγορη κύλιση">+</button>
+    </footer>
   </section>
 
   <!-- Εισαγωγή και ρυθμίσεις -->
@@ -86,7 +110,8 @@
 
       <h2>Αντίγραφο ασφαλείας</h2>
       <button type="button" id="export" class="btn wide">Εξαγωγή αντιγράφου (.json)</button>
-      <p class="hint">Κρατά τραγούδια, τόνο live, λίστα live και ρυθμίσεις. Επαναφορά: «Ανέβασμα αρχείου» με το .json.</p>
+      <p class="hint">Κρατά τραγούδια, τόνο live, ταχύτητα κύλισης, μέγεθος γραμμάτων, λίστα live και ρυθμίσεις.
+        Επαναφορά: «Ανέβασμα αρχείου» με το .json.</p>
     </div>
   </section>
 
